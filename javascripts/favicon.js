@@ -1,13 +1,19 @@
-// E Originál, gaze-v2. Coordinates are in the approved portrait's 230 px crop.
-function drawEyes(ctx, x, y, open) {
-    for (const [cx, cy] of [
-        [85, 114],
-        [139, 111],
-    ]) {
+// Gaze-v2 on the header's portrait (#442). The eyes are placed in favicon.svg's 230 units, on the irises of the portrait.
+// The artwork below was drawn for eyes 54 units apart; here they are 41, so it is drawn at 0.77 of its size.
+const eyes = [
+    [93, 93],
+    [134, 91],
+];
+const scale = 0.77;
+/** Cover the portrait's own eyes and draw a pair that looks towards x and y (-1 to 1), open from 0 to 1. */
+export function drawEyes(ctx, x, y, open) {
+    for (const [cx, cy] of eyes) {
         ctx.save();
-        ctx.translate(cx + x * 4, cy + y * 3);
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
         ctx.fillStyle = "#ffcbac";
         ctx.fillRect(-21, -7, 42, 18);
+        ctx.translate(x * 4, y * 3);
         ctx.beginPath();
         if (!open) {
             ctx.moveTo(-15, 0);
@@ -36,15 +42,12 @@ function drawEyes(ctx, x, y, open) {
 /** Enhance a same-origin <link rel="icon" href="/favicon.svg">. Call the returned function on unmount. */
 export function animateFavicon(link) {
     const original = link.getAttribute("href");
-    const face = document.createElement("canvas");
     const icon = document.createElement("canvas");
-    face.width = face.height = 230;
     icon.width = icon.height = 32;
-    const ctx = face.getContext("2d");
-    const output = icon.getContext("2d");
-    if (!original || !ctx || !output)
+    const ctx = icon.getContext("2d");
+    if (!original || !ctx)
         return () => { };
-    output.imageSmoothingQuality = "high";
+    ctx.imageSmoothingQuality = "high";
     const portrait = new Image();
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const events = new AbortController();
@@ -76,12 +79,12 @@ export function animateFavicon(link) {
         const key = [x, y, open].join();
         let url = cache.get(key);
         if (!url) {
+            // Drawn at the icon's own size: scaling a larger drawing down loses a pupil or a closed lid.
+            ctx.setTransform(32 / 230, 0, 0, 32 / 230, 0, 0);
             ctx.clearRect(0, 0, 230, 230);
             ctx.drawImage(portrait, 0, 0, 230, 230);
             if (x || y || open !== 1)
                 drawEyes(ctx, x, y, open);
-            output.clearRect(0, 0, 32, 32);
-            output.drawImage(face, 0, 0, 32, 32);
             try {
                 url = icon.toDataURL();
             }
